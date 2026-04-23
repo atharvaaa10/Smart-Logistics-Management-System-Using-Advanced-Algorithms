@@ -316,4 +316,85 @@ btnFloyd.addEventListener('click', async () => {
     } catch(e) { showError(e.message); } finally { setLoading(btnFloyd, false); }
 });
 
+// === MODULE G: Activity Selection ===
+const btnActivity = document.getElementById('btn-run-activity');
+const resActivity = document.getElementById('result-activity');
+const activityList = document.getElementById('activity-input-list');
+const btnAddActivity = document.getElementById('btn-add-activity');
+let activityCount = 0;
+
+function addActivityRow(id, st, en) {
+    activityCount++;
+    const div = document.createElement('div');
+    div.className = 'job-row activity-row'; // reuse job-row styling
+    div.innerHTML = `<div class="form-group"><label>ID</label><input type="text" class="act-id-input" value="${id||'A'+activityCount}" placeholder="A1"></div>
+    <div class="form-group"><label>Start</label><input type="number" class="act-st-input" value="${st!==undefined?st:''}" placeholder="1" min="0"></div>
+    <div class="form-group"><label>End</label><input type="number" class="act-en-input" value="${en!==undefined?en:''}" placeholder="3" min="1"></div>
+    <button class="btn-remove" type="button">✕</button>`;
+    div.querySelector('.btn-remove').addEventListener('click', () => div.remove());
+    activityList.appendChild(div);
+}
+
+btnAddActivity.addEventListener('click', () => addActivityRow());
+// Start with 3 empty rows
+addActivityRow(); addActivityRow(); addActivityRow();
+
+window.loadActivitySample = function(acts) {
+    activityList.innerHTML = ''; activityCount = 0;
+    acts.forEach(a => addActivityRow(a.id, a.start, a.end));
+};
+
+btnActivity.addEventListener('click', async () => {
+    try {
+        const rows = activityList.querySelectorAll('.activity-row');
+        if (!rows.length) throw new Error("Add at least one activity.");
+        const activities = [];
+        rows.forEach(r => {
+            const id = r.querySelector('.act-id-input').value.trim();
+            const start = parseInt(r.querySelector('.act-st-input').value);
+            const end = parseInt(r.querySelector('.act-en-input').value);
+            if (!id || isNaN(start) || isNaN(end)) throw new Error("All activity fields required.");
+            if (start >= end) throw new Error("End time must be after start time.");
+            activities.push({id, start, end});
+        });
+
+        setLoading(btnActivity, true); resActivity.innerHTML = '';
+        const r = await callApi('/activity-selection', {activities});
+        
+        // Render Timeline Visualization
+        const maxT = Math.max(...activities.map(a => a.end), 10);
+        const selected = new Set(r.selected_activities);
+        
+        let timelineRows = activities.map(a => {
+            const isSel = selected.has(a.id);
+            const left = (a.start / maxT) * 100;
+            const width = ((a.end - a.start) / maxT) * 100;
+            return `<div class="timeline-row">
+                <div class="timeline-label">${a.id}</div>
+                <div class="timeline-track">
+                    <div class="timeline-bar ${isSel ? 'selected' : 'rejected'}" 
+                         style="left:${left}%; width:${width}%">
+                        ${a.start}-${a.end}
+                    </div>
+                </div>
+            </div>`;
+        }).join('');
+
+        resActivity.innerHTML = `<div class="result-card activity-result">
+            <div class="result-title" style="color:var(--indigo)">📅 Optimized Schedule</div>
+            <div class="result-grid">
+                <div class="result-item"><div class="result-label">Selected Count</div>
+                <div class="result-value" style="color:var(--indigo);font-size:1.4rem">${r.selected_activities.length}</div></div>
+                <div class="result-item"><div class="result-label">Efficiency</div>
+                <div class="result-value" style="color:var(--indigo);font-size:1.4rem">${Math.round((r.selected_activities.length/activities.length)*100)}%</div></div>
+            </div>
+            <div class="timeline-viz" style="margin-top:20px">${timelineRows}</div>
+            <div class="legend" style="margin-top:12px; display:flex; gap:15px; font-size:0.8rem">
+                <span style="display:flex; align-items:center; gap:5px"><span style="width:12px;height:12px;background:var(--secondary);border-radius:2px"></span> Selected</span>
+                <span style="display:flex; align-items:center; gap:5px"><span style="width:12px;height:12px;background:rgba(255,255,255,0.1);border-radius:2px"></span> Not Scheduled</span>
+            </div>
+        </div>`;
+    } catch(e) { showError(e.message); } finally { setLoading(btnActivity, false); }
+});
+
 }); // end DOMContentLoaded

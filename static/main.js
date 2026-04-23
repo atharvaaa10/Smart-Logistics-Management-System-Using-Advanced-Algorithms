@@ -223,18 +223,46 @@ window.animateRoute = function(route, matrix, skip) {
 
 // --- Sample Data ---
 const SAMPLES = [
-    { routing:{n:5,matrix:"0 12 8 25 15\n12 0 18 10 22\n8 18 0 30 14\n25 10 30 0 18\n15 22 14 18 0"},
+    { 
+      name: "Metropolitan Hub",
+      routing:{n:5,matrix:"0 12 8 25 15\n12 0 18 10 22\n8 18 0 30 14\n25 10 30 0 18\n15 22 14 18 0"},
       load:{n:6,weights:"5 10 3 8 2 4",values:"20 40 10 25 5 15",dest:"1 2 3 4 1 2",capacity:15},
-      jobs:[{id:"J1",deadline:2,profit:100},{id:"J2",deadline:1,profit:50},{id:"J3",deadline:2,profit:200},{id:"J4",deadline:1,profit:75}]
+      jobs:[{id:"M1",deadline:2,profit:100},{id:"M2",deadline:1,profit:50},{id:"M3",deadline:2,profit:200},{id:"M4",deadline:1,profit:75}],
+      activities:[{id:"Slot-A",start:1,end:3},{id:"Slot-B",start:2,end:5},{id:"Slot-C",start:4,end:6},{id:"Slot-D",start:7,end:10},{id:"Slot-E",start:6,end:8}]
     },
-    { routing:{n:6,matrix:"0 5 10 8 15 20\n5 0 6 12 18 14\n10 6 0 14 10 25\n8 12 14 0 5 12\n15 18 10 5 0 8\n20 14 25 12 8 0"},
-      load:{n:8,weights:"2 2 3 5 1 4 6 3",values:"10 15 20 30 5 25 40 18",dest:"2 3 4 5 1 2 3 4",capacity:12},
-      jobs:[{id:"D1",deadline:3,profit:80},{id:"D2",deadline:1,profit:120},{id:"D3",deadline:2,profit:90},{id:"D4",deadline:3,profit:60},{id:"D5",deadline:2,profit:150}]
+    { 
+      name: "Rural Supply Chain",
+      routing:{n:6,matrix:"0 45 60 80 120 150\n45 0 30 50 90 110\n60 30 0 40 70 90\n80 50 40 0 45 65\n120 90 70 45 0 25\n150 110 90 65 25 0"},
+      load:{n:4,weights:"10 20 15 25",values:"100 250 180 300",dest:"2 5 1 4",capacity:40},
+      jobs:[{id:"R1",deadline:3,profit:500},{id:"R2",deadline:5,profit:800},{id:"R3",deadline:2,profit:400}],
+      activities:[{id:"Day-1",start:8,end:12},{id:"Day-2",start:13,end:17},{id:"Day-3",start:10,end:14},{id:"Day-4",start:15,end:19}]
+    },
+    { 
+      name: "Industrial Port",
+      routing:{n:4,matrix:"0 10 2 15\n10 0 12 5\n2 12 0 10\n15 5 10 0"},
+      load:{n:8,weights:"2 2 3 5 1 4 6 3",values:"10 15 20 30 5 25 40 18",dest:"2 3 0 1 2 3 0 1",capacity:12},
+      jobs:[{id:"P1",deadline:1,profit:1000},{id:"P2",deadline:1,profit:1200},{id:"P3",deadline:2,profit:1500},{id:"P4",deadline:2,profit:900},{id:"P5",deadline:1,profit:800}],
+      activities:[{id:"Shift-1",start:0,end:4},{id:"Shift-2",start:4,end:8},{id:"Shift-3",start:8,end:12},{id:"Shift-4",start:2,end:6},{id:"Shift-5",start:6,end:10},{id:"Shift-6",start:10,end:14}]
+    },
+    { 
+      name: "E-commerce Express",
+      routing:{n:7,matrix:"0 5 8 12 15 10 20\n5 0 4 10 12 8 15\n8 4 0 6 10 5 12\n12 10 6 0 5 8 10\n15 12 10 5 0 4 8\n10 8 5 8 4 0 6\n20 15 12 10 8 6 0"},
+      load:{n:10,weights:"1 1 2 1 3 2 1 2 1 4",values:"5 8 12 6 20 15 7 10 5 25",dest:"1 2 3 4 5 6 0 1 2 3",capacity:10},
+      jobs:[{id:"E1",deadline:1,profit:50},{id:"E2",deadline:1,profit:60},{id:"E3",deadline:2,profit:70},{id:"E4",deadline:2,profit:80},{id:"E5",deadline:3,profit:90},{id:"E6",deadline:3,profit:100}],
+      activities:[{id:"Del-1",start:9,end:10},{id:"Del-2",start:10,end:11},{id:"Del-3",start:11,end:12},{id:"Del-4",start:9,end:11},{id:"Del-5",start:10,end:12},{id:"Del-6",start:12,end:13},{id:"Del-7",start:13,end:14}]
+    },
+    { 
+      name: "Suburban Distribution",
+      routing:{n:5,matrix:"0 15 20 10 25\n15 0 12 18 10\n20 12 0 15 30\n10 18 15 0 20\n25 10 30 20 0"},
+      load:{n:5,weights:"4 6 8 5 10",values:"10 20 30 15 40",dest:"3 4 1 2 0",capacity:20},
+      jobs:[{id:"S1",deadline:2,profit:150},{id:"S2",deadline:1,profit:100},{id:"S3",deadline:3,profit:200},{id:"S4",deadline:2,profit:180}],
+      activities:[{id:"Sub-1",start:1,end:4},{id:"Sub-2",start:3,end:6},{id:"Sub-3",start:5,end:8},{id:"Sub-4",start:7,end:10},{id:"Sub-5",start:2,end:5}]
     }
 ];
 
 document.getElementById('btn-load-sample').addEventListener('click', () => {
     const s = SAMPLES[Math.floor(Math.random()*SAMPLES.length)];
+    console.log(`Loading Scenario: ${s.name}`);
     document.getElementById('route-n').value = s.routing.n;
     document.getElementById('route-matrix').value = s.routing.matrix;
     document.getElementById('load-n').value = s.load.n;
@@ -255,6 +283,8 @@ document.getElementById('btn-load-sample').addEventListener('click', () => {
     document.getElementById('use-exact-dp').checked = true;
     // Load jobs
     if (window.loadJobSample) window.loadJobSample(s.jobs);
+    // Load activities
+    if (window.loadActivitySample) window.loadActivitySample(s.activities);
     // Draw graph
     nodePositions = [];
     window.graphState = {n:s.routing.n, matrix:m, route:null, mstEdges:null, colors:null};

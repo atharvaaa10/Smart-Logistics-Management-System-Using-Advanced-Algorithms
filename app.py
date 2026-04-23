@@ -228,6 +228,51 @@ def parse_graph_coloring_output(stdout):
     except Exception as e:
         raise ValueError(f"Failed to parse Graph Coloring output. Error: {e}")
 
+def parse_traversal_output(stdout):
+    """
+    Parses format:
+    bfs:
+    n0 n1 n2 ...
+    dfs:
+    n0 n1 n2 ...
+    """
+    try:
+        lines = [line.strip() for line in stdout.strip().split('\n') if line.strip()]
+        result = {"bfs": [], "dfs": []}
+        current_key = None
+        for line in lines:
+            if line.startswith("bfs:"):
+                current_key = "bfs"
+            elif line.startswith("dfs:"):
+                current_key = "dfs"
+            elif current_key:
+                # This handles cases where nodes are on the line after the header
+                result[current_key].extend([int(x) for x in line.split()])
+        return result
+    except Exception as e:
+        raise ValueError(f"Failed to parse Traversal output. Error: {e}")
+
+def parse_activity_output(stdout):
+    """
+    Parses format:
+    activities:
+    id1 id2 id3 ...
+    """
+    try:
+        lines = [line.strip() for line in stdout.strip().split('\n') if line.strip()]
+        selected_activities = []
+        for i, line in enumerate(lines):
+            if line.startswith("activities:"):
+                if i + 1 < len(lines):
+                    selected_activities = line.split() if not line.endswith(":") else lines[i+1].split()
+                    # If it was lines[i+1].split(), we are good. 
+                    # If it was line.split(), we need to remove 'activities:'
+                    if "activities:" in selected_activities:
+                        selected_activities.remove("activities:")
+        return {"selected_activities": selected_activities}
+    except Exception as e:
+        raise ValueError(f"Failed to parse Activity Selection output. Error: {e}")
+
 # ==========================================
 # REST API Endpoints
 # ==========================================
@@ -460,6 +505,59 @@ def graph_coloring():
         if "error" in result:
             return jsonify(result), 400
             
+        return jsonify(result)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/graph-traversal', methods=['POST'])
+def graph_traversal():
+    try:
+        data = request.get_json()
+        if not all(k in data for k in ("n", "matrix", "start")):
+            return jsonify({"error": "Missing required fields: n, matrix, start"}), 400
+            
+        n = data['n']
+        matrix = data['matrix']
+        start = data['start']
+        
+        # Build stdin
+        input_lines = [str(n)]
+        for row in matrix:
+            input_lines.append(" ".join(map(str, row)))
+        input_lines.append(str(start))
+        input_data = "\n".join(input_lines) + "\n"
+        
+        # Execute & Parse
+        stdout = run_cpp_executable("bfs_dfs", input_data)
+        result = parse_traversal_output(stdout)
+        
+        return jsonify(result)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route('/activity-selection', methods=['POST'])
+def activity_selection():
+    try:
+        data = request.get_json()
+        if 'activities' not in data:
+            return jsonify({"error": "Missing required field: activities"}), 400
+            
+        activities = data['activities']
+        n = len(activities)
+        
+        # Build stdin
+        input_lines = [str(n)]
+        for act in activities:
+            if not all(k in act for k in ("id", "start", "end")):
+                return jsonify({"error": "Each activity must contain id, start, end"}), 400
+            input_lines.append(f"{act['id']} {act['start']} {act['end']}")
+            
+        input_data = "\n".join(input_lines) + "\n"
+        
+        # Execute & Parse
+        stdout = run_cpp_executable("activity_selection", input_data)
+        result = parse_activity_output(stdout)
+        
         return jsonify(result)
     except Exception as e:
         return jsonify({"error": str(e)}), 500
