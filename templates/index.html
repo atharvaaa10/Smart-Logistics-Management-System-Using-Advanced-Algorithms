@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Delivery Route &amp; Load Optimizer</title>
+    <meta name="description" content="Multi-module logistics dashboard powered by advanced algorithms.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="dashboard">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <span class="brand-icon">⚡</span>
+            <div><h1>Smart Logistics</h1><p>Optimization Dashboard</p></div>
+        </div>
+        <nav class="sidebar-nav">
+            <button class="nav-item active" data-module="route" id="nav-route"><span class="nav-icon">🛣️</span><span class="nav-label">Route Optimization</span></button>
+            <button class="nav-item" data-module="load" id="nav-load"><span class="nav-icon">📦</span><span class="nav-label">Load Optimization</span></button>
+            <button class="nav-item" data-module="mst" id="nav-mst"><span class="nav-icon">🌐</span><span class="nav-label">Network Design</span><span class="nav-badge">MST</span></button>
+            <button class="nav-item" data-module="jobs" id="nav-jobs"><span class="nav-icon">⏱️</span><span class="nav-label">Delivery Priority</span><span class="nav-badge">Jobs</span></button>
+            <button class="nav-item" data-module="coloring" id="nav-coloring"><span class="nav-icon">🎨</span><span class="nav-label">Delivery Zones</span><span class="nav-badge">Color</span></button>
+            <button class="nav-item" data-module="floyd" id="nav-floyd"><span class="nav-icon">🧭</span><span class="nav-label">Smart Routing</span><span class="nav-badge">Floyd</span></button>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="btn btn-outline btn-sample" id="btn-load-sample"><span>📂</span> Load Sample Data</button>
+        </div>
+    </aside>
+    <button class="mobile-toggle" id="mobile-toggle" aria-label="Toggle sidebar">☰</button>
+    <main class="main-content">
+        <div id="error-message" class="error-banner hidden"></div>
+
+        <!-- MODULE A: Route -->
+        <section class="module-panel active" id="panel-route">
+            <div class="module-header"><div class="module-title"><span class="module-icon">🛣️</span><div><h2>Route Optimization</h2><p class="module-subtitle">TSP / Dijkstra Algorithms</p></div></div></div>
+            <div class="info-banner"><span class="info-icon">💡</span><p>Finds the most efficient delivery path visiting all locations exactly once and returning to the depot.</p></div>
+            <div class="module-body">
+                <div class="input-grid">
+                    <div class="card"><div class="card-header"><h3>Route Data</h3><span class="badge">Input</span></div>
+                        <div class="card-body">
+                            <div class="form-group"><label for="route-n">Number of Locations (n)</label><input type="number" id="route-n" placeholder="e.g. 5" min="2" max="15"></div>
+                            <div class="form-group"><label for="route-matrix">Distance Matrix (Space-separated rows)</label><textarea id="route-matrix" rows="5" placeholder="0 10 15&#10;10 0 20&#10;15 20 0"></textarea></div>
+                            <div class="checkbox-group"><input type="checkbox" id="use-exact-dp"><label for="use-exact-dp">Use Exact DP (Slower but optimal)</label></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="action-row">
+                    <button class="btn btn-primary" id="btn-optimize-route"><span class="btn-text">Optimize Route</span><span class="loader hidden"></span></button>
+                    <button class="btn btn-warning" id="btn-compare-algos"><span class="btn-text">Compare &amp; Analyze</span><span class="loader hidden"></span></button>
+                </div>
+                <div class="result-container" id="result-route"></div>
+            </div>
+        </section>
+
+        <!-- MODULE B: Load -->
+        <section class="module-panel" id="panel-load">
+            <div class="module-header"><div class="module-title"><span class="module-icon">📦</span><div><h2>Load Optimization</h2><p class="module-subtitle">0/1 Knapsack Algorithm</p></div></div></div>
+            <div class="info-banner info-green"><span class="info-icon">💡</span><p>Selects the optimal combination of packages to maximize delivery value without exceeding vehicle weight capacity.</p></div>
+            <div class="module-body">
+                <div class="input-grid">
+                    <div class="card"><div class="card-header"><h3>Package Data</h3><span class="badge">Input</span></div>
+                        <div class="card-body">
+                            <div class="form-group"><label for="load-n">Number of Packages (n)</label><input type="number" id="load-n" placeholder="e.g. 4" min="1"></div>
+                            <div class="form-group"><label for="load-weights">Weights (Space-separated)</label><input type="text" id="load-weights" placeholder="e.g. 2 3 4 5"></div>
+                            <div class="form-group"><label for="load-values">Values (Space-separated)</label><input type="text" id="load-values" placeholder="e.g. 3 4 5 6"></div>
+                            <div class="form-group"><label for="load-dest">Destination Nodes (Space-separated)</label><input type="text" id="load-dest" placeholder="e.g. 1 3 2 4"></div>
+                            <div class="form-group"><label for="load-capacity">Vehicle Capacity</label><input type="number" id="load-capacity" placeholder="e.g. 5" min="1"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="action-row">
+                    <button class="btn btn-secondary" id="btn-optimize-load"><span class="btn-text">Optimize Load</span><span class="loader hidden"></span></button>
+                    <button class="btn btn-accent" id="btn-full-optimization"><span class="btn-text">Full Optimization</span><span class="loader hidden"></span></button>
+                </div>
+                <div class="result-container" id="result-load"></div>
+            </div>
+        </section>
+
+        <!-- MODULE C: MST -->
+        <section class="module-panel" id="panel-mst">
+            <div class="module-header"><div class="module-title"><span class="module-icon">🌐</span><div><h2>Network Design</h2><p class="module-subtitle">Minimum Spanning Tree</p></div></div></div>
+            <div class="info-banner info-amber"><span class="info-icon">💡</span><p>Designs the cheapest network connecting all delivery locations — finding the minimum cost infrastructure to link every hub.</p></div>
+            <div class="module-body">
+                <div class="input-grid">
+                    <div class="card"><div class="card-header"><h3>Network Data</h3><span class="badge">Input</span></div>
+                        <div class="card-body">
+                            <div class="form-group"><label for="mst-n">Number of Nodes (n)</label><input type="number" id="mst-n" placeholder="e.g. 5" min="2" max="20"></div>
+                            <div class="form-group"><label for="mst-matrix">Adjacency Matrix (0 = no edge)</label><textarea id="mst-matrix" rows="5" placeholder="0 10 15&#10;10 0 20&#10;15 20 0"></textarea></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="action-row"><button class="btn btn-amber" id="btn-run-mst"><span class="btn-text">Compute MST</span><span class="loader hidden"></span></button></div>
+                <div class="result-container" id="result-mst"></div>
+            </div>
+        </section>
+
+        <!-- MODULE D: Job Scheduling -->
+        <section class="module-panel" id="panel-jobs">
+            <div class="module-header"><div class="module-title"><span class="module-icon">⏱️</span><div><h2>Delivery Priority</h2><p class="module-subtitle">Greedy Job Scheduling</p></div></div></div>
+            <div class="info-banner info-rose"><span class="info-icon">💡</span><p>Prioritizes deliveries based on deadlines and profit — scheduling the most valuable jobs first to maximize revenue.</p></div>
+            <div class="module-body">
+                <div class="input-grid">
+                    <div class="card"><div class="card-header"><h3>Job List</h3><span class="badge">Input</span></div>
+                        <div class="card-body">
+                            <div id="jobs-input-list"></div>
+                            <button class="btn btn-outline btn-sm" id="btn-add-job" type="button">+ Add Job</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="action-row"><button class="btn btn-rose" id="btn-run-jobs"><span class="btn-text">Schedule Deliveries</span><span class="loader hidden"></span></button></div>
+                <div class="result-container" id="result-jobs"></div>
+            </div>
+        </section>
+
+        <!-- MODULE E: Graph Coloring -->
+        <section class="module-panel" id="panel-coloring">
+            <div class="module-header"><div class="module-title"><span class="module-icon">🎨</span><div><h2>Delivery Zones</h2><p class="module-subtitle">Graph Coloring (Backtracking)</p></div></div></div>
+            <div class="info-banner info-violet"><span class="info-icon">💡</span><p>Assigns delivery zones to avoid conflicts — ensuring no two adjacent areas share the same courier.</p></div>
+            <div class="module-body">
+                <div class="input-grid">
+                    <div class="card"><div class="card-header"><h3>Zone Data</h3><span class="badge">Input</span></div>
+                        <div class="card-body">
+                            <div class="form-group"><label for="color-n">Number of Zones (n)</label><input type="number" id="color-n" placeholder="e.g. 5" min="2" max="20"></div>
+                            <div class="form-group">
+                                <label for="color-matrix">Distance Matrix (Used to build zones)</label>
+                                <textarea id="color-matrix" rows="5" placeholder="0 10 15&#10;10 0 20&#10;15 20 0"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="color-threshold">Proximity Threshold (Distance <= T means adjacent)</label>
+                                <input type="number" id="color-threshold" value="20" min="1">
+                            </div>
+                            <div class="form-group hidden">
+                                <label for="color-count">Number of Colors (Automated)</label>
+                                <input type="number" id="color-count" value="4">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="action-row"><button class="btn btn-violet" id="btn-run-coloring"><span class="btn-text">Assign Zones</span><span class="loader hidden"></span></button></div>
+                <div class="result-container" id="result-coloring"></div>
+            </div>
+        </section>
+
+        <!-- MODULE F: Floyd-Warshall -->
+        <section class="module-panel" id="panel-floyd">
+            <div class="module-header"><div class="module-title"><span class="module-icon">🧭</span><div><h2>Smart Routing Engine</h2><p class="module-subtitle">Floyd-Warshall All-Pairs Shortest Paths</p></div></div></div>
+            <div class="info-banner info-cyan"><span class="info-icon">💡</span><p>Precomputes the fastest paths between every pair of locations — enabling instant route lookups for any origin-destination.</p></div>
+            <div class="module-body">
+                <div class="input-grid">
+                    <div class="card"><div class="card-header"><h3>Distance Network</h3><span class="badge">Input</span></div>
+                        <div class="card-body">
+                            <div class="form-group"><label for="floyd-n">Number of Nodes (n)</label><input type="number" id="floyd-n" placeholder="e.g. 4" min="2" max="20"></div>
+                            <div class="form-group"><label for="floyd-matrix">Distance Matrix (-1 = no direct path)</label><textarea id="floyd-matrix" rows="5" placeholder="0 3 -1 7&#10;8 0 2 -1&#10;5 -1 0 1&#10;2 -1 -1 0"></textarea></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="action-row"><button class="btn btn-cyan" id="btn-run-floyd"><span class="btn-text">Compute All Paths</span><span class="loader hidden"></span></button></div>
+                <div class="result-container" id="result-floyd"></div>
+            </div>
+        </section>
+
+        <!-- GRAPH VISUALIZATION -->
+        <section class="visualization-section" id="viz-section">
+            <div class="card">
+                <div class="card-header viz-header">
+                    <div><h3>Network Visualization</h3><span class="badge">Live Canvas</span></div>
+                    <div class="viz-controls">
+                        <button class="viz-toggle active" data-mode="route" id="viz-mode-route">🛣️ Route</button>
+                        <button class="viz-toggle" data-mode="mst" id="viz-mode-mst">🌐 MST</button>
+                        <button class="viz-toggle" data-mode="coloring" id="viz-mode-coloring">🎨 Zones</button>
+                    </div>
+                </div>
+                <div class="viz-legend">
+                    <span class="legend-item"><span class="legend-dot dot-node"></span>Location</span>
+                    <span class="legend-item"><span class="legend-line line-path"></span>Paths</span>
+                    <span class="legend-item"><span class="legend-line line-optimal"></span>Route</span>
+                    <span class="legend-item"><span class="legend-line line-mst"></span>MST</span>
+                </div>
+                <div class="card-body">
+                    <div class="canvas-wrapper"><canvas id="route-canvas" width="850" height="500"></canvas></div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+<script src="{{ url_for('static', filename='main.js') }}"></script>
+<script src="{{ url_for('static', filename='modules.js') }}"></script>
+</body>
+</html>
